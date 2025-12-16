@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CASAGRAND | Customer Delight Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0b1020;
+  --card:#121a33;
+  --line:#2a3768;
+  --muted:#9fb0ff;
+  --text:#ffffff;
+  --good:#66ffcc;
+  --warn:#ffd39f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid var(--line)}
+header img{height:46px}
+header .titles{display:flex;flex-direction:column;gap:2px}
+header .titles .h1{font-size:24px;font-weight:900;letter-spacing:.2px}
+header .titles .h2{font-size:12px;color:var(--muted)}
+.wrap{max-width:1750px;margin:auto;padding:18px 22px 44px}
+
+.filters{
+  display:grid;gap:12px;
+  grid-template-columns:1.1fr 1fr 1fr 1fr 1fr 1fr 1.2fr;
+  align-items:end
+}
+label{display:block;font-size:11px;color:var(--muted);margin:0 0 6px 2px}
+select,input{
+  width:100%;
+  padding:9px 10px;border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--card);color:var(--text)
+}
+.section{margin:26px 0 10px;font-weight:900;color:#dfe3ff;font-size:14px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(6,1fr)}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:14px;
+  box-shadow:0 10px 22px rgba(0,0,0,.22)
+}
+.card .title{font-size:12px;color:var(--muted)}
+.card .value{font-size:26px;font-weight:900;margin-top:6px}
+.card .sub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.2}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;font-size:13px;vertical-align:top}
+th{color:var(--muted);text-align:left}
+.note{margin-top:12px;font-size:12px;color:var(--muted);white-space:pre-wrap}
+
+@media(max-width:1200px){
+  .filters{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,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" alt="Casagrand logo" />
+  <div class="titles">
+    <div class="h1">Customer Delight Dashboard</div>
+    <div class="h2">Upload raw data (Excel/CSV). Filters: YTD/QTD/MTD/WTD/Custom. Closed statuses fixed as per Excel; WIP not used.</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="filters">
+    <div>
+      <label>Period</label>
+      <select id="period">
+        <option value="YTD">YTD</option>
+        <option value="QTD">QTD</option>
+        <option value="MTD">MTD</option>
+        <option value="WTD">WTD</option>
+        <option value="CUSTOM">Custom</option>
+        <option value="ALL">All</option>
+      </select>
+    </div>
+    <div>
+      <label>Sheet</label>
+      <select id="sheetSelect" disabled>
+        <option>Upload file first</option>
+      </select>
+    </div>
+    <div><label>From</label><input type="date" id="fromDate"></div>
+    <div><label>To</label><input type="date" id="toDate"></div>
+    <div><label>Budget provided (₹)</label><input type="number" id="budgetProvided" placeholder="optional"></div>
+    <div><label>Budget utilized (₹)</label><input type="number" id="budgetUtilized" placeholder="optional"></div>
+    <div><label>Upload Excel / CSV</label><input type="file" id="fileInput" accept=".xlsx,.xls,.csv"></div>
+  </div>
+
+  <div class="section">Tickets Summary (Count & %)</div>
+  <div class="kpis" id="kpiTickets"></div>
+
+  <div class="section">Top Departments</div>
+  <div class="kpis" id="kpiTop"></div>
+
+  <div class="section">Category Summary (Count & %)</div>
+  <div class="kpis" id="kpiCategory"></div>
+
+  <div class="section">Ageing Summary (Pending only)</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="title">Open Ticket Ageing (Pending)</div>
+      <table>
+        <thead><tr><th>Ageing Bucket</th><th>Pending Count</th><th>% of Pending</th></tr></thead>
+        <tbody id="ageOverall"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="title">Escalation & Non-Tech Ageing % (Pending only)</div>
+      <table>
+        <thead><tr><th>Type</th><th>Ageing Bucket</th><th>Pending Count</th><th>% within Type</th></tr></thead>
+        <tbody id="ageType"></tbody>
+      </table>
+      <div class="sub" style="margin-top:10px;color:var(--muted)">
+        Escalation = Assigned To Department contains “Escalation”.
+      </div>
+    </div>
+  </div>
+
+  <div class="section">Status-wise Ticket Count</div>
+  <div class="kpis" id="kpiStatus"></div>
+
+  <div class="section">Department-wise Summary</div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Department (Created by)</th><th>Created</th><th>Closed</th><th>Pending</th><th>Closed %</th></tr></thead>
+      <tbody id="deptSummary"></tbody>
+    </table>
+  </div>
+
+  <div class="section">Department-wise Ageing (Pending)</div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Department (Created by)</th><th>Ageing Bucket</th><th>Pending Count</th><th>% of Pending</th></tr></thead>
+      <tbody id="deptAge"></tbody>
+    </table>
+  </div>
+
+  <div class="section">Zone-wise Summary</div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Zone</th><th>Created</th><th>Closed</th><th>Pending</th><th>Closed %</th></tr></thead>
+      <tbody id="zoneSummary"></tbody>
+    </table>
+  </div>
+
+  <div class="section">Customer Feedback (Survey / CSAT / DSAT / NPS)</div>
+  <div class="kpis" id="kpiFeedback"></div>
+
+  <div class="section">Budget & Revenue</div>
+  <div class="kpis" id="kpiFinance"></div>
+
+  <div class="section">TAT (from managers / raw data)</div>
+  <div class="kpis" id="kpiTat"></div>
+
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+const COL = {
+  date: "Ticket Created Date",
+  status: "Status",
+  createdDept: "Created by Department",
+  assignedDept: "Assigned To Department",
+  zone: "Zone 1",
+  category: "Category",
+  categoryStatus: "Category Status",
+  ageingBucket: "Ageing Bucket",
+  csat: "C-SAT",
+  internalTat: "Internal TAT",
+  customerTat: "Customer TAT",
+  revenue: "Revenue generated",
+  nps: "NPS"
+};
+
+const CLOSED_CANON = new Set(["closedsolved","closedunsolvable","closedduplicate","completed","resolved"]);
+
+let WB=null;
+let RAW=[];
+
+const normKey = s => (s ?? "").toString().toLowerCase().replace(/\s+/g,"").trim();
+const canon = s => (s ?? "").toString().toLowerCase().replace(/[^a-z0-9]/g,"");
+const safe = v => (v ?? "").toString().trim();
+
+const getCol = (row, name) => {
+  const target = normKey(name);
+  for (const k in row) if (normKey(k) === target) return row[k];
+  return null;
+};
+
+function isClosedStatus(v){
+  return CLOSED_CANON.has(canon(v));
+}
+
+function parseDate(v){
+  if (v instanceof Date && !isNaN(v.getTime())) return v;
+  if (typeof v === "number") {
+    const epoch = new Date(Date.UTC(1899,11,30));
+    const d = new Date(epoch.getTime() + v*86400000);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const s = safe(v);
+  if(!s) return null;
+  const d = new Date(s);
+  if(!isNaN(d.getTime())) return d;
+  const m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/);
+  if(m){
+    const dd=+m[1], mm=+m[2]-1, yy=+m[3]; const yyyy=yy<100?2000+yy:yy;
+    const d2 = new Date(yyyy,mm,dd);
+    return isNaN(d2.getTime())?null:d2;
+  }
+  return null;
+}
+
+function pct(num, den){
+  if(!den) return "—";
+  return ((num/den)*100).toFixed(1)+"%";
+}
+
+function num(v){
+  const n = Number((v ?? "").toString().replace(/[^0-9.\-]/g,""));
+  return isFinite(n) ? n : null;
+}
+function avg(arr){
+  if(!arr.length) return null;
+  return arr.reduce((a,b)=>a+b,0)/arr.length;
+}
+function buildCard(title, value, sub){
+  return `<div class="card"><div class="title">${title}</div><div class="value">${value}</div>${sub?`<div class="sub">${sub}</div>`:""}</div>`;
+}
+
+function periodRange(p){
+  const now = new Date();
+  const sd = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const ed = d => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23,59,59,999);
+  if(p==="ALL") return {f:null,t:null};
+  if(p==="CUSTOM"){
+    const f = fromDate.value ? sd(new Date(fromDate.value)) : null;
+    const t = toDate.value ? ed(new Date(toDate.value)) : null;
+    return {f,t};
+  }
+  if(p==="YTD") return {f:new Date(now.getFullYear(),0,1), t:ed(now)};
+  if(p==="QTD"){ const q=Math.floor(now.getMonth()/3); return {f:new Date(now.getFullYear(), q*3, 1), t:ed(now)}; }
+  if(p==="MTD") return {f:new Date(now.getFullYear(), now.getMonth(), 1), t:ed(now)};
+  if(p==="WTD"){
+    const day=now.getDay();
+    const diff=(day===0?6:day-1);
+    const f=new Date(now); f.setDate(now.getDate()-diff);
+    return {f:sd(f), t:ed(now)};
+  }
+  return {f:null,t:null};
+}
+
+function isEscalation(row){
+  const dept = safe(getCol(row, COL.assignedDept)).toLowerCase();
+  return dept.includes("escalation");
+}
+function isNonTech(row){
+  const v = safe(getCol(row, COL.categoryStatus)).toLowerCase().replace(/\s+/g," ").trim();
+  return v === "non tech" || v === "nontech";
+}
+function isTech(row){
+  const v = safe(getCol(row, COL.categoryStatus)).toLowerCase().replace(/\s+/g," ").trim();
+  return v === "tech";
+}
+function isRefund(row){
+  return safe(getCol(row, COL.category)).toLowerCase().trim() === "refund";
+}
+
+function topOf(mapObj){
+  const arr = Object.entries(mapObj).sort((a,b)=>b[1]-a[1]);
+  return arr[0] ? {name:arr[0][0], count:arr[0][1]} : null;
+}
+
+function periodHint(){
+  if(period.value!=="CUSTOM") return "";
+  return " (Custom)";
+}
+
+function readActiveSheet(){
+  if(!WB) return;
+  const sheetName = sheetSelect.value || WB.SheetNames[0];
+  const sh = WB.Sheets[sheetName];
+  RAW = XLSX.utils.sheet_to_json(sh, {defval:""});
+  update();
+}
+
+function update(){
+  if(!RAW.length) return;
+
+  const pr = periodRange(period.value);
+  const rows = RAW.filter(r=>{
+    const d = parseDate(getCol(r, COL.date));
+    if(!d) return false;
+    if(pr.f && d < pr.f) return false;
+    if(pr.t && d > pr.t) return false;
+    return true;
+  });
+
+  const total = rows.length;
+  const closed = rows.filter(r=>isClosedStatus(getCol(r, COL.status))).length;
+  const pending = total - closed;
+
+  const recvMap = {};
+  rows.forEach(r=>{
+    const d = safe(getCol(r, COL.createdDept)) || "Unknown";
+    recvMap[d]=(recvMap[d]||0)+1;
+  });
+
+  // ✅ pending ownership: Assigned To Department (pending only)
+  const pendMap = {};
+  rows.filter(r=>!isClosedStatus(getCol(r, COL.status))).forEach(r=>{
+    const d = safe(getCol(r, COL.assignedDept)) || "Unknown";
+    pendMap[d]=(pendMap[d]||0)+1;
+  });
+
+  const topRecv = topOf(recvMap);
+  const topPend = topOf(pendMap);
+
+  const escCount = rows.filter(isEscalation).length;
+  const nonTechCount = rows.filter(isNonTech).length;
+  const techCount = rows.filter(isTech).length;
+  const refundCount = rows.filter(isRefund).length;
+
+  // Work in progress % is NOT used; we show Pending instead
+  kpiTickets.innerHTML = [
+    buildCard("Overall Tickets created %", "100%", "Filtered tickets base"+periodHint()),
+    buildCard("Tickets closed", closed.toLocaleString(), "Tickets closed %: "+pct(closed,total)),
+    buildCard("Pending tickets", pending.toLocaleString(), "Pending %: "+pct(pending,total)),
+    buildCard("Open Ticket Ageing", pending.toLocaleString(), "Open Ticket Ageing %: "+pct(pending,total)),
+    buildCard("Escalation Tickets", escCount.toLocaleString(), "Escalation Tickets%: "+pct(escCount,total)),
+    buildCard("Non Tech Tickets", nonTechCount.toLocaleString(), "Non Tech Tickets%: "+pct(nonTechCount,total))
+  ].join("");
+
+  kpiTop.innerHTML = [
+    buildCard("Top Ticket receiving department", topRecv?topRecv.name:"—", topRecv? (topRecv.count.toLocaleString()+" tickets"):""),
+    buildCard("Top Ticket pending department", topPend?topPend.name:"—", topPend? (topPend.count.toLocaleString()+" pending"):""),
+    buildCard("Tickets closed %", pct(closed,total), ""),
+    buildCard("Pending %", pct(pending,total), ""),
+    buildCard("Escalation Tickets%", pct(escCount,total), ""),
+    buildCard("Non Tech Tickets%", pct(nonTechCount,total), "")
+  ].join("");
+
+  kpiCategory.innerHTML = [
+    buildCard("Tech Tickets", techCount.toLocaleString(), "Tech %: "+pct(techCount,total)),
+    buildCard("Non Tech Tickets", nonTechCount.toLocaleString(), "Non Tech %: "+pct(nonTechCount,total)),
+    buildCard("Refund Tickets", refundCount.toLocaleString(), "Refund %: "+pct(refundCount,total)),
+    buildCard("Escalation Tickets", escCount.toLocaleString(), "Escalation %: "+pct(escCount,total)),
+    buildCard("Open Ticket Ageing %", pct(pending,total), "Open Ticket Ageing (Pending/Total)"),
+    buildCard("Work in progress %", "—", "Not used (Pending is used instead)")
+  ].join("");
+
+  // Ageing overall (pending)
+  const ageMap = {};
+  rows.filter(r=>!isClosedStatus(getCol(r, COL.status))).forEach(r=>{
+    const b = safe(getCol(r, COL.ageingBucket)) || "Unknown";
+    ageMap[b]=(ageMap[b]||0)+1;
+  });
+  const ageEntries = Object.entries(ageMap).sort((a,b)=>b[1]-a[1]);
+  ageOverall.innerHTML = ageEntries.map(([b,c])=>`<tr><td>${b}</td><td>${c.toLocaleString()}</td><td>${pct(c,pending)}</td></tr>`).join("");
+
+  // Escalation ageing % + Non-Tech ageing % (pending only)
+  const escPend = rows.filter(r=>!isClosedStatus(getCol(r, COL.status)) && isEscalation(r));
+  const nonTechPend = rows.filter(r=>!isClosedStatus(getCol(r, COL.status)) && isNonTech(r));
+  const escAge={}, ntAge={};
+  escPend.forEach(r=>{ const b=safe(getCol(r, COL.ageingBucket))||"Unknown"; escAge[b]=(escAge[b]||0)+1; });
+  nonTechPend.forEach(r=>{ const b=safe(getCol(r, COL.ageingBucket))||"Unknown"; ntAge[b]=(ntAge[b]||0)+1; });
+
+  const typeRows=[];
+  Object.entries(escAge).forEach(([b,c])=>typeRows.push({t:"Escalation", b, c, den:escPend.length}));
+  Object.entries(ntAge).forEach(([b,c])=>typeRows.push({t:"Non Tech", b, c, den:nonTechPend.length}));
+  typeRows.sort((a,b)=>b.c-a.c);
+  ageType.innerHTML = typeRows.map(r=>`<tr><td>${r.t}</td><td>${r.b}</td><td>${r.c.toLocaleString()}</td><td>${pct(r.c,r.den)}</td></tr>`).join("");
+
+  // Status-wise cards
+  const stMap={};
+  rows.forEach(r=>{
+    const s = safe(getCol(r, COL.status)) || "Unknown";
+    stMap[s]=(stMap[s]||0)+1;
+  });
+  const stEntries = Object.entries(stMap).sort((a,b)=>b[1]-a[1]);
+  kpiStatus.innerHTML = stEntries.map(([s,c])=>buildCard(s, c.toLocaleString(), "Percent: "+pct(c,total))).join("");
+
+  // Dept summary (Created by Department)
+  const deptAgg={};
+  rows.forEach(r=>{
+    const d = safe(getCol(r, COL.createdDept)) || "Unknown";
+    if(!deptAgg[d]) deptAgg[d]={created:0, closed:0};
+    deptAgg[d].created++;
+    if(isClosedStatus(getCol(r, COL.status))) deptAgg[d].closed++;
+  });
+  const deptRows = Object.entries(deptAgg).map(([d,v])=>{
+    const pend=v.created-v.closed;
+    return {d, created:v.created, closed:v.closed, pending:pend, closedPct:pct(v.closed,v.created)};
+  }).sort((a,b)=>b.created-a.created);
+  deptSummary.innerHTML = deptRows.map(r=>`<tr><td>${r.d}</td><td>${r.created.toLocaleString()}</td><td>${r.closed.toLocaleString()}</td><td>${r.pending.toLocaleString()}</td><td>${r.closedPct}</td></tr>`).join("");
+
+  // Dept ageing (pending)
+  const deptAgeMap={};
+  rows.filter(r=>!isClosedStatus(getCol(r, COL.status))).forEach(r=>{
+    const d = safe(getCol(r, COL.createdDept)) || "Unknown";
+    const b = safe(getCol(r, COL.ageingBucket)) || "Unknown";
+    if(!deptAgeMap[d]) deptAgeMap[d]={};
+    deptAgeMap[d][b]=(deptAgeMap[d][b]||0)+1;
+  });
+  const da=[];
+  Object.keys(deptAgeMap).forEach(d=>{
+    Object.keys(deptAgeMap[d]).forEach(b=>da.push({d,b,c:deptAgeMap[d][b]}));
+  });
+  da.sort((a,b)=>b.c-a.c);
+  deptAge.innerHTML = da.map(r=>`<tr><td>${r.d}</td><td>${r.b}</td><td>${r.c.toLocaleString()}</td><td>${pct(r.c,pending)}</td></tr>`).join("");
+
+  // Zone summary
+  const zoneAgg={};
+  rows.forEach(r=>{
+    const z = safe(getCol(r, COL.zone)) || "Unknown";
+    if(!zoneAgg[z]) zoneAgg[z]={created:0, closed:0};
+    zoneAgg[z].created++;
+    if(isClosedStatus(getCol(r, COL.status))) zoneAgg[z].closed++;
+  });
+  const zoneRows = Object.entries(zoneAgg).map(([z,v])=>{
+    const pend=v.created-v.closed;
+    return {z, created:v.created, closed:v.closed, pending:pend, closedPct:pct(v.closed,v.created)};
+  }).sort((a,b)=>b.created-a.created);
+  zoneSummary.innerHTML = zoneRows.map(r=>`<tr><td>${r.z}</td><td>${r.created.toLocaleString()}</td><td>${r.closed.toLocaleString()}</td><td>${r.pending.toLocaleString()}</td><td>${r.closedPct}</td></tr>`).join("");
+
+  // Feedback (CSAT/DSAT/NPS)
+  const csatVals = rows.map(r=>num(getCol(r, COL.csat))).filter(v=>v!=null);
+  const surveyCount = csatVals.length;
+  const csatCount = csatVals.filter(v=>v>=4).length;
+  const dsatCount = csatVals.filter(v=>v<=2).length;
+
+  let npsCol = null;
+  if(rows[0]){
+    const keys = Object.keys(rows[0]);
+    npsCol = keys.find(k=>normKey(k).includes("nps"));
+  }
+  let prom=0, pass=0, det=0, npsTotal=0;
+  if(npsCol){
+    rows.forEach(r=>{
+      const v = getCol(r, npsCol);
+      if(v==null || safe(v)==="") return;
+      const s = safe(v).toLowerCase();
+      const n = num(v);
+      if(s.includes("promoter")){prom++; npsTotal++;}
+      else if(s.includes("passive")){pass++; npsTotal++;}
+      else if(s.includes("detractor")){det++; npsTotal++;}
+      else if(n!=null){npsTotal++; if(n>=9) prom++; else if(n>=7) pass++; else det++;}
+    });
+  }
+
+  kpiFeedback.innerHTML = [
+    buildCard("Total Survey Count", surveyCount.toLocaleString(), ""),
+    buildCard("CSAT Overall Count", csatCount.toLocaleString(), "CSAT Overall %: "+pct(csatCount,surveyCount)),
+    buildCard("DSAT Overall Count", dsatCount.toLocaleString(), "DSAT Overall %: "+pct(dsatCount,surveyCount)),
+    buildCard("Overall NPS Count", npsCol? npsTotal.toLocaleString() : "—", npsCol? ("NPS column: "+npsCol) : "NPS column not found"),
+    buildCard("Passive / Promoter / Detractor", npsCol? `${pass} / ${prom} / ${det}` : "—", ""),
+    buildCard("Passive% / Promoter% / Detractor%", npsCol? `${pct(pass,npsTotal)} / ${pct(prom,npsTotal)} / ${pct(det,npsTotal)}` : "—", "")
+  ].join("");
+
+  // Finance (Budget + Revenue)
+  const budP = num(budgetProvided.value);
+  const budU = num(budgetUtilized.value);
+  const budR = (budP!=null && budU!=null) ? (budP - budU) : null;
+  const addl = (budP!=null && budU!=null && budU>budP) ? (budU-budP) : 0;
+
+  let revCol = null;
+  if(rows[0]){
+    const keys = Object.keys(rows[0]);
+    revCol = keys.find(k=>normKey(k)===normKey(COL.revenue)) || keys.find(k=>normKey(k).includes("revenue"));
+  }
+  const revVals = revCol ? rows.map(r=>num(getCol(r, revCol))).filter(v=>v!=null) : [];
+  const revSum = revVals.length ? revVals.reduce((a,b)=>a+b,0) : null;
+
+  kpiFinance.innerHTML = [
+    buildCard("Budget provided", budP==null?"—":"₹"+Math.round(budP).toLocaleString(), ""),
+    buildCard("Budget utilized", budU==null?"—":"₹"+Math.round(budU).toLocaleString(), ""),
+    buildCard("Budget remaining", budR==null?"—":"₹"+Math.round(budR).toLocaleString(), ""),
+    buildCard("Additional budget required", budR==null?"—":"₹"+Math.round(addl).toLocaleString(), ""),
+    buildCard("Revenue generated", revSum==null?"—":"₹"+Math.round(revSum).toLocaleString(), revSum==null? "Revenue column not found" : ("Sum of "+revCol)),
+    buildCard("Date filter", period.value, "Uses: "+COL.date)
+  ].join("");
+
+  // TAT
+  const intVals = rows.map(r=>num(getCol(r, COL.internalTat))).filter(v=>v!=null);
+  const cusVals = rows.map(r=>num(getCol(r, COL.customerTat))).filter(v=>v!=null);
+  const intAvg = avg(intVals);
+  const cusAvg = avg(cusVals);
+
+  kpiTat.innerHTML = [
+    buildCard("Internal TAT (Avg)", intAvg==null? "—" : intAvg.toFixed(2), intVals.length? (intVals.length.toLocaleString()+" rows") : "TAT details to be acquired from respective managers"),
+    buildCard("Customer TAT (Avg)", cusAvg==null? "—" : cusAvg.toFixed(2), cusVals.length? (cusVals.length.toLocaleString()+" rows") : "TAT details to be acquired from respective managers"),
+    buildCard("Escalation Tickets ageing %", escPend.length? "Calculated" : "—", escPend.length? (escPend.length.toLocaleString()+" pending escalation") : ""),
+    buildCard("Non Tech Tickets ageing %", nonTechPend.length? "Calculated" : "—", nonTechPend.length? (nonTechPend.length.toLocaleString()+" pending non-tech") : ""),
+    buildCard("Work in progress %", "—", "Not used (Pending is used instead)"),
+    buildCard("Open Ticket Ageing %", pct(pending,total), "Pending / Total")
+  ].join("");
+
+  note.textContent =
+`Closed statuses counted as CLOSED: Closed - Solved, Closed - Unsolvable, Closed - Duplicate, Completed, Resolved.
+Pending = all other statuses.
+Top Ticket receiving dept = Created by Department (all tickets).
+Top Ticket pending dept = Assigned To Department (pending only).
+Escalation Tickets = Assigned To Department contains "Escalation".
+
+Rows loaded: ${RAW.length.toLocaleString()}
+Rows after filter: ${rows.length.toLocaleString()}
+Sheet: ${sheetSelect.value || (WB ? WB.SheetNames[0] : "")}`;
+}
+
+async function loadFile(file){
+  const name = file.name.toLowerCase();
+  if(name.endsWith(".csv")){
+    const text = await file.text();
+    WB = XLSX.read(text, {type:"string"});
+  } else {
+    const buf = await file.arrayBuffer();
+    WB = XLSX.read(buf, {type:"array"});
+  }
+  sheetSelect.innerHTML = "";
+  WB.SheetNames.forEach((sn,i)=>{
+    const opt = document.createElement("option");
+    opt.value = sn;
+    opt.textContent = sn + (i===0 ? " (default)" : "");
+    sheetSelect.appendChild(opt);
+  });
+  sheetSelect.disabled = false;
+  sheetSelect.value = WB.SheetNames[0];
+  readActiveSheet();
+}
+
+fileInput.addEventListener("change", async (e)=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  await loadFile(f);
+});
+sheetSelect.addEventListener("change", readActiveSheet);
+["period","fromDate","toDate","budgetProvided","budgetUtilized"].forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener("change", update);
+  el.addEventListener("input", update);
+});
+</script>
+</body>
+</html>
